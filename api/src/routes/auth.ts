@@ -9,6 +9,7 @@ import { HTTPException } from "hono/http-exception";
 import { lucia } from "../db/auth";
 import type { Next } from "hono";
 import type { Context } from "../lib/context";
+import { authGuard } from "../middleware/auth-guard";
 
 const authRoutes = new Hono<Context>();
 
@@ -49,12 +50,15 @@ authRoutes.post("/sign-in",
     });
 
     return c.json({
+      success: true,
       message: "You have been signed in!",
-      user: {
-        id: user.id,
-        name: user.name,
-        username: user.username,
-      },
+      data: {
+        user: {
+            id: user.id,
+            name: user.name,
+            username: user.username,
+        }
+    }
     });
 });
 
@@ -81,12 +85,14 @@ authRoutes.post("/sign-up",
         })
     return c.json(
       {
+        success: true,
         message: "You have been signed up!",
-        user: {
-          id: newUser.id,
-          name: newUser.name,
-          username: newUser.username,
-        },
+        data: {
+            user: {
+                id: newUser.id,
+                name: newUser.name,
+                username: newUser.username,
+        }}
       },
       201,
     );
@@ -102,9 +108,18 @@ authRoutes.post("/sign-out", async (c) => {
   const sessionCookie = lucia.createBlankSessionCookie();
   c.header("Set-Cookie", sessionCookie.serialize()); // Remove the session cookie from the client
 
-  return c.json({ message: "You have been signed out!" });
+  return c.json({ success: true, message: "You have been signed out!" });
 });
 
+authRoutes.post("/validate-session", authGuard, async (c) => {
+  return c.json({
+    success: true,
+    message: "Session is valid",
+    data: {
+      user: c.get("user")
+    }
+  });
+});
 
 
 export default authRoutes; 

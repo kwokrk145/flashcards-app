@@ -8,6 +8,13 @@
       "when": 1765010323634,
       "tag": "0000_nifty_iron_monger",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1765015560826,
+      "tag": "0001_polite_wallow",
+      "breakpoints": true
     }
   ]
 }

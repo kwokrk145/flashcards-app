@@ -10,7 +10,7 @@ import type { Context } from "./lib/context";
 import { auth } from "./middleware/auth";
 
 const app = new Hono<Context>();
-app.use("/*", auth);
+
 app.use(
   "/*",
   cors({
@@ -21,7 +21,7 @@ app.use(
     exposeHeaders: ["Set-Cookie"],
   }),
 );
-
+app.use("/*", auth);
 app.get("/", (c) => {
   return c.text("Hello Hono!");
 });

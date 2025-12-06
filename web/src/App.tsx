@@ -1,5 +1,5 @@
 
-import {useState } from "react";
+import {useEffect, useState } from "react";
 import { CardType, DeckType } from "./data/types";
 import { Toaster } from "./components/ui/sonner";
 import Sidebar from "./components/layout/sidebar";
@@ -11,11 +11,31 @@ import { openPage } from "@nanostores/router";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import UserMenu from "./components/layout/user-menu";
+import { clearUser, setUser } from "./lib/store";
+import { validateSession } from "./data/api";  
 function App() {
   const [showAddDeck, setShowAddDeck] = useState<boolean>(false);
   const [showEditDeck, setShowEditDeck] = useState<boolean>(false);
   const [selectedDeck, setSelectedDeck] = useState<DeckType | null>(null);
   const page = useStore($router); 
+
+  useEffect(() => {
+    const checkSession = async () => {
+      console.log("checking session");
+      const user = await validateSession();
+      if (user) {
+        console.log(user);
+        setUser(user);
+      } else {
+        clearUser();
+        if (page?.route !== "login" && page?.route !== "register") {
+          openPage($router, "login");
+        }
+      }
+    }
+    checkSession();
+    }, []);
+
   const navigateHome = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     openPage($router, "home");

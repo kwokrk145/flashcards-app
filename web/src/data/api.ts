@@ -1,8 +1,25 @@
+import { openPage } from "@nanostores/router";
 import { API_URL } from "../env";
+import { clearUser } from "../lib/store";
 import { CardType, DeckType } from "./types";
 
+
+const fetchWithAuth = async (url: string, options?: RequestInit): Promise<Response> => {
+  const response = await fetch(url, {
+    ...options,
+    credentials: "include",
+  });
+  
+  if (response.status === 401) {
+    clearUser();
+    openPage($router, "login");
+    throw new Error("Session expired. Please sign in again.");
+  }
+  
+  return response;
+};
 export const fetchDecks = async (page = 1, limit = 10, sort: "asc" | "desc" = "desc"): Promise<{data: DeckType[], meta: any}> => {
-    const response = await fetch(`${API_URL}/decks?sort=${sort}&page=${page}&limit=${limit}`, {credentials: "include"});
+    const response = await fetchWithAuth(`${API_URL}/decks?sort=${sort}&page=${page}&limit=${limit}`, {credentials: "include"});
     if (!response.ok) {
         throw new Error(`API Request failed! Error message: ${response.status}`);
     }
@@ -11,7 +28,7 @@ export const fetchDecks = async (page = 1, limit = 10, sort: "asc" | "desc" = "d
 }
 
 export const deleteDeck = async (id: string): Promise<boolean> => {
-  const response = await fetch(`${API_URL}/decks/${id}`, { method: "DELETE", credentials: "include" });
+  const response = await fetchWithAuth(`${API_URL}/decks/${id}`, { method: "DELETE", credentials: "include" });
   if (!response.ok) {
     throw new Error(`API request failed! Error message: ${response.status}`);
   }
@@ -19,13 +36,13 @@ export const deleteDeck = async (id: string): Promise<boolean> => {
 };
 
 export const addDeck = async (title: string): Promise<DeckType> => {
-    const response = await fetch(`${API_URL}/decks`, {
+    const response = await fetchWithAuth(`${API_URL}/decks`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
+        credentials: "include",
         body: JSON.stringify({
         title,
         numberOfCards: 0,
-        credentials: "include"
         }),
     });
     if (!response.ok) {
@@ -36,7 +53,7 @@ export const addDeck = async (title: string): Promise<DeckType> => {
 }
 
 export const editDeck = async (id: string, title: string): Promise<DeckType> => {
-    const response = await fetch(`${API_URL}/decks/${id}`, {
+    const response = await fetchWithAuth(`${API_URL}/decks/${id}`, {
         method: "PATCH",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ title }),
@@ -50,7 +67,7 @@ export const editDeck = async (id: string, title: string): Promise<DeckType> => 
 }
 
 export const fetchCards = async (deckId: string, page = 1, limit = 10, sort: "asc" | "desc" = "desc"): Promise<{data:CardType[],meta:any}> => {
-    const response = await fetch(`${API_URL}/decks/${deckId}/cards?sort=${sort}&page=${page}&limit=${limit}`, {credentials: "include"});
+    const response = await fetchWithAuth(`${API_URL}/decks/${deckId}/cards?sort=${sort}&page=${page}&limit=${limit}`, {credentials: "include"});
     if (!response.ok) {
         throw new Error(`API request failed! with status: ${response.status}`);
     }
@@ -59,7 +76,7 @@ export const fetchCards = async (deckId: string, page = 1, limit = 10, sort: "as
 }
 
 export const deleteCard = async (deckId: string, cardId: string,): Promise<boolean> => {
-    const response = await fetch(`${API_URL}/decks/${deckId}/cards/${cardId}`,
+    const response = await fetchWithAuth(`${API_URL}/decks/${deckId}/cards/${cardId}`,
     {
         method: "DELETE",
         credentials: "include",
@@ -71,7 +88,7 @@ export const deleteCard = async (deckId: string, cardId: string,): Promise<boole
 }
 
 export const createCard = async (deckId: string, front: string, back: string): Promise<CardType> => {
-    const response = await fetch(`${API_URL}/decks/${deckId}/cards`,
+    const response = await fetchWithAuth(`${API_URL}/decks/${deckId}/cards`,
         {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -90,7 +107,7 @@ export const createCard = async (deckId: string, front: string, back: string): P
 }
 
 export const editCard = async (deckId: string, cardId: string, front: string, back: string): Promise<CardType> => {
-    const response = await fetch(`${API_URL}/decks/${deckId}/cards/${cardId}`,
+    const response = await fetchWithAuth(`${API_URL}/decks/${deckId}/cards/${cardId}`,
         {
             method: "PATCH",
             headers: {"Content-Type": "application/json"},
@@ -106,6 +123,7 @@ export const editCard = async (deckId: string, cardId: string, front: string, ba
 }
 
 import type { UserType } from "./types";
+import { $router } from "../lib/router";
 
 export const signUp = async (
   name: string,
@@ -141,8 +159,8 @@ export const signUp = async (
 
     throw new Error(`API failed with status ${response.status}`);
   }
-    const { user }: { user: UserType } = await response.json();
-    return user;
+    const { data }: { data: { user: UserType } } = await response.json();
+    return data.user;
 };
 
 
@@ -163,8 +181,8 @@ export const signIn = async (
     const errorMessage = errorData.message || `API request failed! with status: ${response.status}`;
     throw new Error(errorMessage);
   }
-  const { user }: { user: UserType } = await response.json();
-  return user;
+  const { data }: { data: { user: UserType } } = await response.json();
+  return data.user;
 };
 
 
@@ -179,3 +197,18 @@ export const signOut = async (): Promise<boolean> => {
   }
   return true;
 };
+
+export const validateSession = async (): Promise<UserType | null> => {
+  try {
+    const response = await fetchWithAuth(`${API_URL}/validate-session`, {
+      method: "POST",
+    });
+    if (!response || !response.ok) {
+      return null;
+    }
+    const { data }: { data: { user: UserType } } = await response.json();
+    return data.user;
+  } catch {
+    return null;
+  }
+}

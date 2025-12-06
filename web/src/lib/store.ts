@@ -93,8 +93,8 @@ const defaultUser: UserType = {
   name: "",
   username: "",
 };
-// export const $user = persistentMap<UserType>("user:", defaultUser);
-export const $user = map<UserType>(defaultUser);
+export const $user = persistentMap<UserType>("user:", defaultUser);
+// export const $user = map<UserType>(defaultUser);
  
 export function setUser(user: UserType) {
   $user.set(user);

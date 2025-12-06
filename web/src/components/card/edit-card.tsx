@@ -94,7 +94,7 @@ const EditCard = ({card}: {card: CardType;}) => {
                 
                 <input
                     className="w-full p-2 text-sm border rounded"
-                    placeholder={card!.front}
+                    value={front}
                     onChange={handleTextFront}
                 />
             </div>
@@ -102,7 +102,7 @@ const EditCard = ({card}: {card: CardType;}) => {
             <div className="flex flex-row">
                 <input
                     className="w-full p-2 text-sm border rounded"
-                    placeholder={card!.back}
+                    value={back}
                     onChange={handleTextBack}
                 />
             </div>

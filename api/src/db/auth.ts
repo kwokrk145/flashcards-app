@@ -10,11 +10,11 @@ const isProd = process.env.NODE_ENV === "production";
 export const lucia = new Lucia(adapter, {
   sessionCookie: {
     attributes: {
-      secure: isProd,               // true only in production
-      sameSite: isProd ? "none" : "lax",
+      secure: false,              
+      sameSite: "lax",             
     },
   },
-  sessionExpiresIn: new TimeSpan(1, "m")
+  sessionExpiresIn: new TimeSpan(1, "m")  // 30 days instead of 1 minute
 });
 
 declare module "lucia" {
