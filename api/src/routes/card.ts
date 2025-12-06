@@ -6,16 +6,30 @@ import { createCardSchema, getCardSchema, getCardsSchema, queryParamsSchema, upd
 import { zValidator } from "@hono/zod-validator"; 
 import { HTTPException } from "hono/http-exception";
 import { paginated, success } from "../validators/response";
+import { Context } from "../lib/context";
+import { authGuard } from "../middleware/auth-guard";
 
-const cardsRoute = new Hono(); 
+const cardsRoute = new Hono<Context>(); 
 
 cardsRoute.get("/decks/:deckId/cards",
+    authGuard,
     zValidator("query", queryParamsSchema),
     zValidator("param", getCardsSchema),
     async (c) => {
         const { deckId } = c.req.valid("param");
         const { search, page = 1, limit: currLimit = 20, sort = "desc" } = c.req.valid("query");
+        const user = c.get("user");
+
         const limit = Math.min(currLimit, 100);
+
+        const deck = await db.select().from(decks).where(eq(decks.id, deckId)).get();
+        if (!deck) {
+            throw new HTTPException(404, { message: "Deck not found" });
+        }
+
+        if (deck.userId !== user!.id) {
+            throw new HTTPException(403, { message: "Forbidden resource" });
+        }
         const whereClause: (SQL | undefined)[] = [eq(cards.deckId, deckId)];
         const orderByClause: SQL[] = [];
         if (search) {
@@ -56,9 +70,19 @@ cardsRoute.get("/decks/:deckId/cards",
 );
 
 cardsRoute.get("/decks/:deckId/cards/:cardId",
+    authGuard,
     zValidator("param", getCardSchema),
     async (c) => {
         const { deckId, cardId } = c.req.valid("param");
+        const user = c.get("user");
+        const deck = await db.select().from(decks).where(eq(decks.id, deckId)).get();
+        if (!deck) {
+            throw new HTTPException(404, { message: "Deck not found" });
+        }
+
+        if (deck.userId !== user!.id) {
+            throw new HTTPException(403, { message: "Forbidden resource" });
+        }
         const card = await db
             .select()
             .from(cards)
@@ -76,9 +100,29 @@ cardsRoute.get("/decks/:deckId/cards/:cardId",
 );
 
 cardsRoute.delete("/decks/:deckId/cards/:cardId",
+    authGuard,
     zValidator("param", getCardSchema),
     async (c) => {
         const { deckId, cardId } = c.req.valid("param");
+        const user = c.get("user");
+        const deck = await db.select().from(decks).where(eq(decks.id, deckId)).get();
+        if (!deck) {
+            throw new HTTPException(404, { message: "Deck not found" });
+        }
+
+        if (deck.userId !== user!.id) {
+            throw new HTTPException(403, { message: "Forbidden resource" });
+        }
+
+        const card = await db
+            .select()
+            .from(cards)
+            .where(and(eq(cards.cardId, cardId), eq(cards.deckId, deckId)))
+            .get();
+        
+        if (!card) {
+            throw new HTTPException(404, { message: "Card not found" });
+        }
         const deletedCard = db.transaction((ca) => {
             const deleted = ca
                 .delete(cards)
@@ -96,9 +140,6 @@ cardsRoute.delete("/decks/:deckId/cards/:cardId",
         return deleted;
 
         });
-        if (!deletedCard) {
-            throw new HTTPException(404, { message: "Card not found"});
-        }
         return c.json({
             success: true,
             message: "Card deleted successfully!",
@@ -108,15 +149,27 @@ cardsRoute.delete("/decks/:deckId/cards/:cardId",
 );
 
 cardsRoute.post("/decks/:deckId/cards",
+    authGuard,
     zValidator("param", getCardsSchema),
     zValidator("json", createCardSchema),
     async (c) => {
         const { deckId } = c.req.valid("param");
         const { front, back } = c.req.valid("json");
+
+        const user = c.get("user");
+
+        const deck = await db.select().from(decks).where(eq(decks.id, deckId)).get();
+        if (!deck) {
+            throw new HTTPException(404, { message: "Deck not found" });
+        }
+
+        if (deck.userId !== user!.id) {
+            throw new HTTPException(403, { message: "Forbidden resource" });
+        }
         const newCard = db.transaction((ca) => {
         const inserted = ca
             .insert(cards)
-            .values({ front, back, deckId })
+            .values({ front, back, deckId})
             .returning()
             .get();
 
@@ -137,20 +190,37 @@ cardsRoute.post("/decks/:deckId/cards",
 );
 
 cardsRoute.patch("/decks/:deckId/cards/:cardId",
+    authGuard,
     zValidator("param", getCardSchema),
     zValidator("json", updateCardSchema),
     async (c) => {
         const { deckId, cardId } = c.req.valid("param");
         const { front, back } = c.req.valid("json");
+        const user = c.get("user");
+        const deck = await db.select().from(decks).where(eq(decks.id, deckId)).get();
+        if (!deck) {
+            throw new HTTPException(404, { message: "Deck not found" });
+        }
+
+        if (deck.userId !== user!.id) {
+            throw new HTTPException(403, { message: "Forbidden resource" });
+        }
+        const card = await db
+            .select()
+            .from(cards)
+            .where(and(eq(cards.cardId, cardId), eq(cards.deckId, deckId)))
+            .get();
+        
+        if (!card) {
+            throw new HTTPException(404, { message: "Card not found" });
+        }
+
         const updatedCard = await db
             .update(cards)
             .set( {front, back})
             .where(and(eq(cards.cardId, cardId), eq(cards.deckId, deckId)))
             .returning()
             .get();
-        if (!updatedCard) {
-            throw new HTTPException(404, { message: "Card not found" });
-        }
         return c.json({
                 success: true,
                 message: "Card updated successfully!",

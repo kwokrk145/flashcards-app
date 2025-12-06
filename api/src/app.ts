@@ -6,9 +6,21 @@ import cardsRoute from "./routes/card";
 import { error } from "./validators/response";
 import {ZodError} from "zod";
 import authRoutes from "./routes/auth";
+import type { Context } from "./lib/context";
+import { auth } from "./middleware/auth";
 
-const app = new Hono();
-app.use("/*", cors());
+const app = new Hono<Context>();
+app.use("/*", auth);
+app.use(
+  "/*",
+  cors({
+    origin: (origin) => origin,
+    credentials: true,
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+    exposeHeaders: ["Set-Cookie"],
+  }),
+);
 
 app.get("/", (c) => {
   return c.text("Hello Hono!");
@@ -21,6 +33,8 @@ app.route("/", authRoutes);
 app.onError((err, c) => {
   console.error("Caught error:", err);
 
+
+
   if (err instanceof HTTPException) {
     let message = err.message;
     if (!message) {
@@ -31,6 +45,7 @@ app.onError((err, c) => {
   }
 
   if (err instanceof ZodError) {
+    console.log("test");
     const first = err.issues[0];
     let field = "";
     if (first.path && first.path.length > 0) {

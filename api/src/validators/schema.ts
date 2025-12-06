@@ -56,14 +56,16 @@ export function safeValidator(type: "json" | "query" | "param", schema: any) {
 }
 
 export const signUpSchema = z.object({
-  username: z
-    .string()
-    .min(3, "Username must be at least 3 characters")
-    .max(20, "Username must be 20 characters or less"),
   name: z
     .string()
     .min(1, "Name is required")
     .max(50, "Name must be 50 characters or less"),
+    
+  username: z
+    .string()
+    .min(3, "Username must be at least 3 characters")
+    .max(20, "Username must be 20 characters or less"),
+  
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")

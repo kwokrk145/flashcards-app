@@ -7,8 +7,10 @@ import { users } from "../db/schema";
 import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { lucia } from "../db/auth";
+import type { Next } from "hono";
+import type { Context } from "../lib/context";
 
-const authRoutes = new Hono();
+const authRoutes = new Hono<Context>();
 
 const hashOptions = {
     memoryCost: 19456, 
@@ -91,16 +93,18 @@ authRoutes.post("/sign-up",
 });
 
 authRoutes.post("/sign-out", async (c) => {
-    const cookie = c.req.header("Cookie") ?? "";
-    const sessionId = lucia.readSessionCookie(cookie);
-    if (!sessionId) {
-        throw new HTTPException(401, { message: "No session found "});
-    }
-    await lucia.invalidateSession(sessionId);
-    const sessionCookie = lucia.createBlankSessionCookie();
-    c.header("Set-Cookie", sessionCookie.serialize());
-    
-    return c.json({ message: "You have been signed out!" });
+  const session = c.get("session");
+  if (!session) {
+    throw new HTTPException(401, { message: "No session found" });
+  }
+
+  await lucia.invalidateSession(session.id);
+  const sessionCookie = lucia.createBlankSessionCookie();
+  c.header("Set-Cookie", sessionCookie.serialize()); // Remove the session cookie from the client
+
+  return c.json({ message: "You have been signed out!" });
 });
+
+
 
 export default authRoutes; 

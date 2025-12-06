@@ -5,6 +5,9 @@ export const decks = sqliteTable("decks", {
     title: text("title").notNull(), 
     numberOfCards: integer("numberOfCards").notNull(),
     date: text("date").default(new Date().toISOString()).notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
 });
 
 export const cards = sqliteTable("cards", {

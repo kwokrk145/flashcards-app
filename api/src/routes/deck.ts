@@ -6,14 +6,17 @@ import { createDeckSchema, updateDeckSchema, getDeckSchema, queryParamsSchema } 
 import { zValidator } from "@hono/zod-validator"; 
 import { HTTPException } from "hono/http-exception";
 import { paginated, success } from "../validators/response";
+import { Context } from "../lib/context";
+import { authGuard } from "../middleware/auth-guard";
 
 
 
-const decksRoute = new Hono();
+const decksRoute = new Hono<Context>();
 
-decksRoute.get("/decks", zValidator("query", queryParamsSchema), async (c) => {
+decksRoute.get("/decks", authGuard, zValidator("query", queryParamsSchema), async (c) => {
     const { search, page = 1, limit: currLimit = 20, sort = "desc" } = c.req.valid("query");
     const limit = Math.min(currLimit, 100);
+    const user = c.get("user");
     const orderByClause: SQL[] = [];
     if (sort === "desc") {
         orderByClause.push(desc(decks.date));
@@ -22,7 +25,7 @@ decksRoute.get("/decks", zValidator("query", queryParamsSchema), async (c) => {
     }
 
 
-    const whereClause: (SQL | undefined)[] = [];
+    const whereClause: (SQL | undefined)[] = [eq(decks.userId, user!.id)];
     if (search) {
         whereClause.push(like(decks.title, `%${search}%`));
     }
@@ -56,13 +59,17 @@ decksRoute.get("/decks", zValidator("query", queryParamsSchema), async (c) => {
 }); 
 
 decksRoute.get("/decks/:id",
+    authGuard,
     zValidator("param", getDeckSchema),
     async (c) => {
     const id = parseInt(c.req.param("id"));
-    
+    const user = c.get("user");
     const deck = await db.select().from(decks).where(eq(decks.id, id)).get();
     if (!deck) {
         throw new HTTPException(404, { message: "deck not found"});
+    }
+    if (deck.userId !== user!.id) {
+        throw new HTTPException(403, { message: "Forbidden resource" })
     }
     return c.json({
             success: true,
@@ -73,17 +80,29 @@ decksRoute.get("/decks/:id",
 });
 
 decksRoute.delete("/decks/:id", 
+    authGuard,
     zValidator("param", getDeckSchema),
     async (c) => {
     const id = parseInt(c.req.param("id"));
+    const user = c.get("user");
+    const deck = await db.select().from(decks).where(eq(decks.id, id)).get();
+    if (!deck) {
+        throw new HTTPException(404, {message: "Deck not found"});
+    }
+    if (deck.userId !== user!.id) {
+        throw new HTTPException(403, {
+            message: "Unauthorized to delete this post",
+        })
+    }
+
     const deletedDeck = await db
         .delete(decks)
         .where(eq(decks.id, id))
         .returning()
         .get();
-    if (!deletedDeck) {
-        throw new HTTPException(404, {message: "Deck not found"});
-    }
+
+
+
     return c.json({
         success: true,
         message: "Deck deleted successfully!",
@@ -93,14 +112,17 @@ decksRoute.delete("/decks/:id",
 
 decksRoute.post(
     "/decks", 
+    authGuard,
     zValidator("json", createDeckSchema), 
     async (c) => {
-        const { title } = await c.req.json();
+        const { title } = await c.req.valid("json");
+        const user = c.get("user");
         const newDeck = await db
             .insert(decks)
             .values({
                 title,
                 numberOfCards: 0,
+                userId: user!.id
             })
             .returning()
             .get();
@@ -112,19 +134,29 @@ decksRoute.post(
     });
 
 decksRoute.patch("/decks/:id", 
+    authGuard,
     zValidator("json", updateDeckSchema),
     async (c) => {
     const id = parseInt(c.req.param("id"));
-    const { title } = await c.req.json();
+    const { title } = await c.req.valid("json");
+    const user = c.get("user");
+    const deck = await db.select().from(decks).where(eq(decks.id, id)).get();
+    if (!deck) {
+        throw new HTTPException(404, { message: "Deck not found"});
+    }
+    if (deck.userId !== user!.id) {
+        throw new HTTPException(403, {
+            message: "Unauthorized to update this deck",
+        });
+    }
     const updatedDeck = await db
         .update(decks)
         .set({ title })
         .where(eq(decks.id, id))
         .returning()
         .get();
-    if (!updatedDeck) {
-        throw new HTTPException(404, { message: "Deck not found"});
-    }
+        
+    
     return c.json({
                 success: true,
                 message: "Deck updated successfully!",

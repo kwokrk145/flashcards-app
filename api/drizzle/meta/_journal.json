@@ -5,64 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1762397891497,
-      "tag": "0000_low_thunderbird",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1762481279521,
-      "tag": "0001_regular_boomer",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1763656965896,
-      "tag": "0002_massive_eddie_brock",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1763676034859,
-      "tag": "0003_lazy_speed",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1763752267521,
-      "tag": "0004_graceful_mindworm",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1763752780140,
-      "tag": "0005_complex_solo",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1764602736724,
-      "tag": "0006_careless_lake",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "6",
-      "when": 1764711535896,
-      "tag": "0007_red_tony_stark",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "6",
-      "when": 1764715414467,
-      "tag": "0008_pink_maddog",
+      "when": 1765010323634,
+      "tag": "0000_nifty_iron_monger",
       "breakpoints": true
     }
   ]
