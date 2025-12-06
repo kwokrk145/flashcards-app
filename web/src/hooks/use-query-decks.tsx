@@ -4,6 +4,8 @@ import { setDecks, $decks } from "../lib/store";
 import { toast } from "sonner";
 import { fetchDecks } from "../data/api";
 import { DeckType } from "../data/types";
+import { SessionExpiredError } from "../data/api";  // Add this import
+
 
 
 function useQueryDecks(page = 1, limit = 10, sort: "asc" | "desc" = "desc") {
@@ -16,6 +18,7 @@ function useQueryDecks(page = 1, limit = 10, sort: "asc" | "desc" = "desc") {
       setDecks([...fetchedDecks.data]);
       setMeta(fetchedDecks.meta);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error fetching the decks",

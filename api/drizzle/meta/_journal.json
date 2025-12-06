@@ -15,6 +15,13 @@
       "when": 1765015560826,
       "tag": "0001_polite_wallow",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1765018848703,
+      "tag": "0002_warm_chameleon",
+      "breakpoints": true
     }
   ]
 }

@@ -63,7 +63,7 @@ export const signUpSchema = z.object({
 
   username: z
     .string()
-    .min(4, "Username must be at least 3 characters")
+    .min(4, "Username must be at least 4 characters")
     .max(20, "Username must be 20 characters or less"),
   
   password: z

@@ -8,7 +8,6 @@ function useAuth() {
 
   const login = async (username: string, password: string) => {
     try {
-      console.log(username, password);
       if (!username || !password) {
         throw new Error("Username and password are required!");
       }

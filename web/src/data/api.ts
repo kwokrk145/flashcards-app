@@ -2,18 +2,24 @@ import { openPage } from "@nanostores/router";
 import { API_URL } from "../env";
 import { clearUser } from "../lib/store";
 import { CardType, DeckType } from "./types";
+import {$router} from "../lib/router";
+import type { UserType } from "./types";
 
 
+
+export class SessionExpiredError extends Error {
+  constructor() {
+    super("Session expired");
+    this.name = "SessionExpiredError"
+  }
+}
 const fetchWithAuth = async (url: string, options?: RequestInit): Promise<Response> => {
-  const response = await fetch(url, {
-    ...options,
-    credentials: "include",
-  });
+  const response = await fetch(url, {...options, credentials: "include", });
   
   if (response.status === 401) {
     clearUser();
     openPage($router, "login");
-    throw new Error("Session expired. Please sign in again.");
+    throw new SessionExpiredError();
   }
   
   return response;
@@ -122,8 +128,7 @@ export const editCard = async (deckId: string, cardId: string, front: string, ba
     return data;
 }
 
-import type { UserType } from "./types";
-import { $router } from "../lib/router";
+
 
 export const signUp = async (
   name: string,

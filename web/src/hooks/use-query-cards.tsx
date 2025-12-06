@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchCards } from "../data/api";
+import { fetchCards, SessionExpiredError } from "../data/api";
 import { useStore } from "@nanostores/react";
 import { setCards, $cards } from "../lib/store";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ function useQueryCards(deckId: string, page = 1, limit = 10, sort: "asc" | "desc
       setCards([...fetchedCards.data]);
       setMeta(fetchedCards.meta);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error fetching the cards",

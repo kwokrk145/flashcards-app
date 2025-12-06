@@ -91,7 +91,7 @@ decksRoute.delete("/decks/:id",
     }
     if (deck.userId !== user!.id) {
         throw new HTTPException(403, {
-            message: "Unauthorized to delete this post",
+            message: "Forbidden resource",
         })
     }
 

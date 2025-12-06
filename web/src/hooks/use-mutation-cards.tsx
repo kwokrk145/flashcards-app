@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { createCard, deleteCard, editCard } from "../data/api";
+import { createCard, deleteCard, editCard, SessionExpiredError } from "../data/api";
 import { addCard, removeCard, updateCardContent, changeCardCount } from "../lib/store";
 
 function useMutationCards(deckId: string) {
@@ -9,6 +9,7 @@ function useMutationCards(deckId: string) {
       removeCard(cardId);
       changeCardCount(deckId, -1);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error deleting the deck",
@@ -23,6 +24,7 @@ function useMutationCards(deckId: string) {
       addCard(newCard);
       changeCardCount(deckId, +1);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error creating a card",
@@ -36,6 +38,7 @@ function useMutationCards(deckId: string) {
       const updatedCard = await editCard(deckId, cardId, front, back);
       updateCardContent(updatedCard.cardId, updatedCard.front, updatedCard.back);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error updating the card",

@@ -59,7 +59,7 @@ authRoutes.post("/sign-in",
             username: user.username,
         }
     }
-    });
+    }, 200);
 });
 
 authRoutes.post("/sign-up", 
@@ -112,13 +112,30 @@ authRoutes.post("/sign-out", async (c) => {
 });
 
 authRoutes.post("/validate-session", authGuard, async (c) => {
+  const userId = c.get("user")!.id;
+  
+  // Fetch full user data from database
+  const user = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+  
+  if (!user) {
+    throw new HTTPException(401, { message: "User not found" });
+  }
+  
   return c.json({
     success: true,
     message: "Session is valid",
     data: {
-      user: c.get("user")
+      user: {
+        id: user.id,
+        name: user.name,
+        username: user.username,
+      }
     }
-  });
+  }, 200);
 });
 
 

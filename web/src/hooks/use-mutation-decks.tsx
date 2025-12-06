@@ -1,4 +1,4 @@
-import { addDeck, deleteDeck, editDeck } from "../data/api";
+import { addDeck, deleteDeck, editDeck, SessionExpiredError } from "../data/api";
 import { createDeck, removeDeck, updateDeckTitle } from "../lib/store";
 import { toast } from "sonner";
 
@@ -8,6 +8,7 @@ function useMutationDecks() {
       await deleteDeck(deckId);
       removeDeck(deckId);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error deleting the deck",
@@ -24,6 +25,7 @@ function useMutationDecks() {
       const newDeck = await addDeck(title);
       createDeck(newDeck);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error creating the deck",
@@ -40,6 +42,7 @@ function useMutationDecks() {
       const updatedTitle = await editDeck(postId, title);
       updateDeckTitle(updatedTitle.id, updatedTitle.title);
     } catch (error) {
+      if (error instanceof SessionExpiredError) return;
       const errorMessage =
         (error as Error).message ?? "Please try again later!";
       toast.error("Sorry! There was an error updating the deck",
